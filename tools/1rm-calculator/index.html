@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1RM Calculator: Max, Working Weights, Plates | Vortu</title>
+<meta name="description" content="Estimate your one-rep max from one hard set, then get working weights, warm-up sets and the plates for each side of the bar. In kg and lb.">
+<link rel="canonical" href="https://baksheevn.github.io/vortu-app/tools/1rm-calculator/">
+<meta property="og:title" content="1RM Calculator: Max, Working Weights, Plates | Vortu">
+<meta property="og:description" content="Estimate your one-rep max from one hard set, then get working weights, warm-up sets and the plates for each side of the bar. In kg and lb.">
+<meta property="og:image" content="https://baksheevn.github.io/vortu-app/assets/share.jpg">
+<meta property="og:url" content="https://baksheevn.github.io/vortu-app/tools/1rm-calculator/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "1RM calculator", "url": "https://baksheevn.github.io/vortu-app/tools/1rm-calculator/", "description": "Estimate your one-rep max from one hard set, then get working weights, warm-up sets and the plates for each side of the bar. In kg and lb.", "applicationCategory": "HealthApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Vortu", "item": "https://baksheevn.github.io/vortu-app/"}, {"@type": "ListItem", "position": 2, "name": "Tools", "item": "https://baksheevn.github.io/vortu-app/tools/"}, {"@type": "ListItem", "position": 3, "name": "1RM calculator", "item": "https://baksheevn.github.io/vortu-app/tools/1rm-calculator/"}]}</script>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="logo" href="../../"><svg viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#0b0b0c"/><rect x="12" y="12" width="1000" height="1000" rx="220" fill="none" stroke="#6a6a70" stroke-width="20"/><path fill="#fff" d="M243.9 329.3 365.1 700C382.1 752.3 440 812 512 812s129.900-59.700 146.900-112l121.200-370.700c15.200-46.200-10.100-95.800-56.200-110.900-46.200-15.200-95.900 10.100-111 56.300l-1.100 3.600L512 634.600 412.200 278.300c-13.100-46.800-61.600-74.100-108.400-61-46.800 13.100-74.200 61.600-61 108.400z"/></svg><b>Vortu</b></a><nav aria-label="Main"><a href="../../tools/workout-plan-finder/">Plans</a><a href="../../exercises/">Exercises</a><a href="../../tools/" aria-current="true">Tools</a></nav></div></header>
+<nav class="crumbs wrap" aria-label="Breadcrumbs"><a href="../../">Vortu</a> › <a href="../../tools/">Tools</a> › <span>1RM calculator</span></nav>
+<main>
+<div class="wrap"><h1>1RM calculator</h1><p class="lead text">One hard set is enough to estimate your one-rep max. Then see what to put on the bar for the whole exercise, warm-up and plates included.</p><form class="tool" id="tool">
+<fieldset><legend>Units</legend><div class="chips"><label><input type="radio" name="unit" value="kg" checked><span>kg</span></label><label><input type="radio" name="unit" value="lb"><span>lb</span></label></div></fieldset>
+<div class="fields">
+<label class="field"><span>Weight you lifted</span><input id="weight" type="text" inputmode="decimal" value="80" autocomplete="off"></label>
+<label class="field"><span>Reps (1 to 12)</span><input id="reps" type="number" inputmode="numeric" min="1" max="12" value="6"></label>
+<label class="field"><span>Bar</span><select id="bar"></select></label>
+</div>
+<div id="out" aria-live="polite"><p class="soft" style="margin:0">Your estimated one-rep max</p><p class="big" id="max"></p><p class="soft small" id="range"></p>
+<h2>Your weights for this exercise</h2>
+<div class="fields">
+<label class="field"><span>Sets</span><select id="sets"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label>
+<label class="field"><span>Reps per set</span><select id="target"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="8" selected>8</option><option value="10">10</option><option value="12">12</option><option value="15">15</option></select></label>
+<label class="field"><span>Reps left in the tank</span><select id="spare"><option value="0">0, all out</option><option value="1">1</option><option value="2" selected>2, a good default</option><option value="3">3, easier</option></select></label>
+</div>
+<div class="scroll"><table><thead><tr><th>Set</th><th>Reps</th><th>Weight</th><th>Plates on each side</th></tr></thead><tbody id="plan"></tbody></table></div>
+<h2>Most weight for each number of reps</h2>
+<div class="scroll"><table><thead><tr><th>Reps</th><th>Weight</th><th>Of your max</th></tr></thead><tbody id="table"></tbody></table></div></div>
+</form>
+<div class="text">
+<h2>How to use it</h2>
+<p>Take your last hard set of 3 to 8 reps, one where you had almost nothing left. Enter the weight and reps. Set your next workout up with two reps in the tank: you train hard, and your form holds until the last set.</p>
+<p>For dumbbells, enter one dumbbell and choose “No bar”. For machines, do the same with the number on the stack.</p>
+<h2>How is the one-rep max calculated?</h2>
+<p>With the Epley formula: weight × (1 + reps ÷ 30). For 80 kg × 6 that gives 80 × 1.2 = 96 kg. The Vortu app uses the same one. Brzycki, the other common formula, is weight × 36 ÷ (37 − reps), here about 93 kg. The two are close up to about 10 reps and drift apart after that.</p>
+<h2>Should I test my real max?</h2>
+<p>Most people don't need to. A hard set of 3 to 5 reps tells you nearly the same with less risk. If you do test it, use a rack with safety arms or a spotter, and only on lifts you know well.</p>
+<h2>Why warm-up sets?</h2>
+<p>They let you practise the movement and get used to the weight without tiring you. The heavier the working weight, the more steps you need; for light exercises one warm-up set is enough.</p>
+</div>
+<aside class="app"><img src="../../assets/app/icon.webp" alt="" width="66" height="66" loading="lazy"><div><h2>Your max, without the math</h2><p>Vortu estimates your one-rep max from every set you log and shows how it changes over the months.</p></div><span class="soon">Coming soon to the App Store</span></aside><h2>More tools</h2><div class="grid three"><a class="card" href="../../tools/workout-plan-finder/"><h3>Workout plan finder</h3><p>Four questions, one ready plan with every exercise, set and rep of week 1.</p></a><a class="card" href="../../tools/weekly-sets-calculator/"><h3>Weekly sets per muscle</h3><p>Add your exercises and see which muscles get too little work.</p></a></div></div>
+</main>
+<footer><div class="wrap"><nav aria-label="Footer"><a href="../../">Vortu</a><a href="../../tools/">Tools</a><a href="../../exercises/">Exercises</a><a href="../../support.html">Support</a><a href="../../privacy.html">Privacy Policy</a></nav>
+<p>The people in our pictures are AI-generated, not real athletes. This site has no analytics and sets no cookies. The advice here is general and doesn't replace a doctor; stop if something hurts.</p></div></footer>
+<script src="../../assets/logic.js" defer></script><script src="../../assets/orm.js" defer></script>
+</body>
+</html>
