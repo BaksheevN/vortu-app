@@ -9,4 +9,4 @@ APP_LIVE = False
 # Provider token from App Store Connect → App Analytics → Campaigns. Without it links work but sources aren't told apart.
 CAMPAIGN_PROVIDER = ""
 
-LAST_UPDATED = "2026-12-22"
+LAST_UPDATED = "2026-12-23"

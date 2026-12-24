@@ -24,6 +24,8 @@ APP = os.path.join(os.path.dirname(ROOT), "Workouts", "Workouts")
 CONTENT = os.path.join(APP, "Content")
 CONFIG = runpy.run_path(os.path.join(SRC, "config.py"))
 TEXTS = runpy.run_path(os.path.join(SRC, "content_en.py"))["EXERCISES"]
+SPLIT_TEXTS = runpy.run_path(os.path.join(SRC, "content_splits.py"))
+SPLITS = SPLIT_TEXTS["SPLITS"]
 SITE = CONFIG["SITE"]
 KEEP = {"privacy.html", "support.html", "style.css"}
 
@@ -178,7 +180,7 @@ def page(path, title, description, body, section="", crumbs=(), scripts=(), sche
 <main>
 {body.replace("{up}", up)}
 </main>
-<footer><div class="wrap"><nav aria-label="Footer"><a href="{up or './'}">Vortu</a><a href="{up}tools/">Tools</a><a href="{up}exercises/">Exercises</a><a href="{up}support.html">Support</a><a href="{up}privacy.html">Privacy Policy</a></nav>
+<footer><div class="wrap"><nav aria-label="Footer"><a href="{up or './'}">Vortu</a><a href="{up}tools/">Tools</a><a href="{up}exercises/">Exercises</a><a href="{up}splits/">Splits</a><a href="{up}support.html">Support</a><a href="{up}privacy.html">Privacy Policy</a></nav>
 <p>The people in our pictures are AI-generated, not real athletes. This site has no analytics and sets no cookies. The advice here is general and doesn't replace a doctor; stop if something hurts.</p></div></footer>
 {"".join('<script src="' + up + 'assets/' + s + '" defer></script>' for s in scripts)}
 </body>
@@ -252,6 +254,7 @@ def exercise_page(x, t):
 {"<p>" + e(in_app) + "</p>" if in_app else ""}
 {'<p><a href="{up}tools/1rm-calculator/">Work out your weights and warm-up sets</a></p>' if weighted else '<p><a href="{up}tools/weekly-sets-calculator/">Check your weekly sets per muscle</a></p>'}
 {"".join("<h2>%s</h2><p>%s</p>" % (e(q), e(a)) for q, a in t["qa"])}
+{in_splits(x)}
 </div>
 <h2>What to do instead</h2>
 <div class="grid">{"".join(exercise_card(BY_NAME[s], why) for s, why in t["swaps"])}</div>
@@ -331,6 +334,142 @@ def week_one(plan):
     return result
 
 
+# Split pages: week 1 of three plans, counted per muscle, and a general example next to each
+
+VERDICT = {"none": "none yet", "low": "very little", "some": "enough to maintain or start", "good": "a good amount", "high": "a lot, watch your recovery"}
+
+
+def split_plan(t):
+    return next(p for p in PLANS if p["key"] == t["plan"])
+
+
+def split_url(t):
+    return "{up}splits/%s/" % t["slug"]
+
+
+def split_sets(t):
+    total = collections.Counter()
+    for key in split_plan(t)["workouts"]["keys"][:t["days"]]:
+        for i in WORKOUTS[key]["structure"]["proposed"]["items"]:
+            for m, part in (muscles(SHOWN[i["exercise"]]) or {}).items():
+                total[m] += part * len(i["sets"])
+    return total
+
+
+def number(n):
+    return "%g" % n
+
+
+def muscle_bars(total):
+    rows = []
+    for m in MUSCLES:
+        n = total[m]
+        verdict = "none" if not n else "low" if n < 5 else "some" if n < 10 else "good" if n <= 20 else "high"
+        rows.append('<li><div class="name"><b>%s</b><span>%s sets · %s</span></div><div class="track"><i style="width:%s%%"></i><u></u></div></li>' % (m, number(n), VERDICT[verdict], number(min(100, n * 4))))
+    return '<ul class="bars">%s</ul>' % "".join(rows)
+
+
+def day_block(title, how, rows):
+    """rows: (exercise, amount, number of sets). The empty boxes are for writing the weights down on paper."""
+    items = []
+    for x, text, sets in rows:
+        link = '<a href="{up}exercises/%s/">%s</a>' % (slug_of(x), e(name(x))) if slug_of(x) else e(name(x))
+        items.append('<li><img src="{up}assets/ex/%s-s.webp" alt="" width="48" height="48" loading="lazy"><div>%s</div><span>%s</span><i class="paper">%s</i></li>' % (thumb(x), link, text, "<b></b>" * (min(sets, 5) if sets > 1 else 0)))
+    return '<div class="day"><h3>%s</h3>%s<ol>%s</ol></div>' % (e(title), '<p class="soft small" style="margin:0">%s</p>' % how if how else "", "".join(items))
+
+
+def in_splits(x):
+    """Where the split pages use this exercise."""
+    found = []
+    for t in SPLITS:
+        for day, key in enumerate(split_plan(t)["workouts"]["keys"][:t["days"]]):
+            if any(i["exercise"] == x["key"] for i in WORKOUTS[key]["structure"]["proposed"]["items"]):
+                found.append('<a href="%s">the %d-day split</a> (day %d)' % (split_url(t), t["days"], day + 1))
+                break
+    return "<p>You can see it in a full week in %s.</p>" % (" and ".join([", ".join(found[:-1]), found[-1]]) if len(found) > 1 else found[0]) if found else ""
+
+
+def split_cards(skip=None):
+    return '<div class="grid three">%s</div>' % "".join(
+        '<a class="card" href="%s"><h3>%s</h3><p>%s</p></a>' % (split_url(t), "%d-day split" % t["days"], e(t["card"])) for t in SPLITS if t is not skip)
+
+
+def split_page(t):
+    plan, total = split_plan(t), split_sets(t)
+    d, keys = plan["details"]["proposed"], plan["workouts"]["keys"]
+    if d["workoutsPerWeek"] != t["days"]:
+        sys.exit("%s: the plan has %d days now" % (t["slug"], d["workoutsPerWeek"]))
+    filled = lambda s: s.format_map(dict(SPLIT_TEXTS["RESEARCH"], **{m: number(total[m]) for m in MUSCLES}))
+    upper = lambda s: s[:1].upper() + s[1:]
+    prose = lambda s: re.sub(r"(^|[.!?] )(<a [^>]*>)a ", r"\1\2A ", filled(s))   # a study that opens a sentence
+    days = []
+    for n, (day, key) in enumerate(zip(week_one(plan), keys)):
+        source = WORKOUTS[key]["structure"]["proposed"]["items"]
+        days.append(day_block("Day %d · %s: %s" % (n + 1, t["when"][n], day["name"]), "", [(SHOWN[i[0]], i[1], len(s["sets"])) for i, s in zip(day["items"], source)]))
+    example = t["example"]
+    sample = "".join(day_block(title, "", [(BY_NAME[n], amount, int(amount.split(" ")[0])) for n, amount in rows]) for title, rows in example["days"])
+    weeks = len(keys) // t["days"]
+    body = f"""<article class="wrap split">
+<h1>{t["days"]}-day workout split</h1>
+<p class="lead text">{prose(t["lead"])}</p>
+<img class="cover" src="{{up}}assets/plans/{plan["key"].replace("-male", "")}.webp" alt="" width="960" height="480" fetchpriority="high">
+<dl class="facts"><div><dt>Days a week</dt><dd>{t["days"]}</dd></div><div><dt>Level</dt><dd>{d["level"].title()}</dd></div><div><dt>Time</dt><dd>{upper(t["minutes"])}</dd></div><div><dt>Where</dt><dd>Gym</dd></div></dl>
+<section class="week"><div class="head"><h2>The full week</h2><button class="btn quiet" type="button" onclick="print()">Print or save as PDF</button></div>
+<p class="soft">Do all sets of one exercise, then the next. Rest 1 to 3 minutes between sets. The numbers are reps for each set.</p>
+{"".join(days)}</section>
+<div class="text">
+<p>You can repeat this week for six to eight weeks and add weight as you go. In the Vortu app the plan has {weeks} different weeks, so the exercises change. Week 1 is free there too; the others are part of Vortu Pro.</p>
+<h2>Who it suits</h2>
+<p>{prose(t["suits"])}</p>
+<h2>Which days</h2>
+<p>{prose(t["schedule"])}</p>
+<h2>{e(t["run_title"])}</h2>
+<ul class="mist plain">{"".join("<li>%s</li>" % prose(r) for r in t["run"])}</ul>
+<h2>Sets per muscle in this week</h2>
+<p>{prose(t["sets"])}</p>
+</div>
+{muscle_bars(total)}
+<p class="soft small">The line marks 10 sets a week. A set counts as one for the main muscle and as half for a muscle that helps. <a href="{{up}}tools/weekly-sets-calculator/#{plan["key"].replace("-male", "")}">Open this week in the calculator</a> to add or remove exercises.</p>
+<h2>{e(example["title"])}</h2>
+<p class="text">{e(example["intro"])} This is a general example, not one of the plans in the app.</p>
+<div class="days">{sample}</div>
+<div class="text">
+{"".join("<h2>%s</h2><p>%s</p>" % (e(q), prose(a)) for q, a in t["qa"])}
+</div>
+<h2>Other splits and tools</h2>
+{split_cards(t)}
+<p><a href="{{up}}tools/workout-plan-finder/">Not sure? Answer four questions and get a plan</a></p>
+{app_box(t["slug"], "Take this split to the gym", "Vortu opens today’s workout, counts your rest and fills in last time’s weights. Week 1 of every plan is free.")}
+</article>"""
+    page("splits/%s/" % t["slug"], t["title"], t["description"], body, "tools/workout-plan-finder/",
+         [("Workout splits", "splits/"), ("%d days" % t["days"], "splits/%s/" % t["slug"])])
+
+
+def splits_index():
+    hub = SPLIT_TEXTS["HUB"]
+    prose = lambda s: re.sub(r"(^|[.!?] )(<a [^>]*>)a ", r"\1\2A ", s.format_map(SPLIT_TEXTS["RESEARCH"]))
+    totals = [split_sets(t) for t in SPLITS]
+    row = lambda title, values: "<tr><td><b>%s</b></td>%s</tr>" % (title, "".join("<td>%s</td>" % v for v in values))
+    table = (row("Level", [split_plan(t)["details"]["proposed"]["level"].title() for t in SPLITS])
+             + row("Time per workout", [t["minutes"].replace("about ", "≈ ").replace(" minutes", " min") for t in SPLITS])
+             + '<tr><th colspan="4">Sets a week</th></tr>'
+             + "".join(row(m, [number(s[m]) for s in totals]) for m in ("Chest", "Back", "Shoulders", "Front thighs", "Hamstrings", "Biceps", "Triceps")))
+    body = f"""<div class="wrap">
+<h1>Workout splits for 2, 3 or 4 days</h1>
+<p class="lead text">{hub["lead"]}</p>
+{split_cards()}
+<h2>Side by side</h2>
+<div class="scroll"><table class="compare"><thead><tr><th></th>{"".join('<th><a href="%s">%s</a></th>' % (split_url(t), t["short"]) for t in SPLITS)}</tr></thead><tbody>{table}</tbody></table></div>
+<p class="soft small">Sets in week 1 of each plan. Where a muscle only helps, a set counts as half.</p>
+<div class="text">
+{"".join("<h2>%s</h2><p>%s</p>" % (e(q), prose(a)) for q, a in hub["text"])}
+<p><a class="btn quiet" href="{{up}}tools/workout-plan-finder/">Find my plan</a></p>
+</div>
+{app_box("splits", "All three are in the app", "Vortu runs the plan for you: today’s workout, the rest timer and last time’s weights. Week 1 is free.")}
+</div>"""
+    page("splits/", hub["title"], hub["description"], body, "tools/workout-plan-finder/", [("Workout splits", "splits/")])
+
+
 def plan_kind(plan):
     key = plan["key"]
     return "home" if key.startswith("home") else "hiit" if key.startswith("hiit") else "fatBurning" if key.startswith("fat") else "program"
@@ -395,7 +534,7 @@ def finder(plans):
 <p>Level comes first. A beginner who picks four days still gets a beginner plan, because hard sessions you can't recover from slow you down. The number of days can only make the plan easier, never harder.</p>
 <p>At home you get circuits that use your own weight. A sturdy chair or a step helps. Interval plans need some gym equipment, so they are offered only as a second option.</p>
 <h2>Which split fits how many days?</h2>
-<p><b>Two days:</b> full body both times, so every muscle is trained twice a week. <b>Three days:</b> chest, back and legs on separate days, each with a smaller muscle. <b>Four days:</b> the same idea with more room for shoulders and arms. More days only help if you can keep them up for months.</p>
+<p><b><a href="{{up}}splits/2-day-workout-split/">Two days</a>:</b> full body both times, so the main lifts come up twice a week. <b><a href="{{up}}splits/3-day-workout-split/">Three days</a>:</b> chest, back and legs on separate days, each with a smaller muscle. <b><a href="{{up}}splits/4-day-workout-split/">Four days</a>:</b> the same idea with more room for shoulders and arms. More days only help if you can keep them up for months.</p>
 </div>
 <h2>All plans</h2>
 <div class="scroll"><table><thead><tr><th>Plan</th><th>Level</th><th>Days a week</th><th>Weeks</th><th>Where</th></tr></thead><tbody>{rows}</tbody></table></div>
@@ -502,6 +641,8 @@ def landing(plans):
 <div class="wrap">
 <h2>Free tools, no app needed</h2>
 <div class="grid three">{"".join('<a class="card" href="{up}tools/%s/"><h3>%s</h3><p>%s</p></a>' % t for t in TOOLS)}</div>
+<h2>How many days can you train?</h2>
+{split_cards()}
 <h2>In the app</h2>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">{"".join('<div class="card" style="overflow:hidden;padding-bottom:0"><h3>%s</h3><p style="margin-bottom:20px">%s</p><div class="phone" style="max-width:220px;max-height:330px"><img src="{up}assets/app/%s.webp" alt="" width="660" height="1434" loading="lazy"></div></div>' % (t, d, i) for i, t, d in shots)}</div>
 <h2>Learn an exercise</h2>
@@ -605,6 +746,9 @@ def main():
     for n, t in TEXTS.items():
         exercise_page(BY_NAME[n], t)
     exercises_index()
+    for t in SPLITS:
+        split_page(t)
+    splits_index()
     finder(plans)
     orm()
     weekly_sets(plans)

@@ -40,6 +40,7 @@
   });
   rows.addEventListener("input", update);
   rows.addEventListener("click", function (e) { if (e.target.tagName === "BUTTON") { e.target.parentNode.remove(); update(); } });
-  [["Barbell Bench Press", 4, 1], ["Wide-Grip Lat Pulldown", 4, 1], ["Barbell Back Squat", 4, 1]].forEach(function (r) { add(r[0], r[1], r[2]); });
+  // A split page links here with its plan in the address: #three-day-split.
+  (data.plans[location.hash.slice(1)] || [["Barbell Bench Press", 4, 1], ["Wide-Grip Lat Pulldown", 4, 1], ["Barbell Back Squat", 4, 1]]).forEach(function (r) { add(r[0], r[1], r[2]); });
   update();
 })();
