@@ -43,29 +43,46 @@ used_images = set()
 
 def load():
     exercises = json.load(open(os.path.join(CONTENT, "exercises.json"), encoding="utf-8"))["exercises"]
-    shown = {x["key"]: x for x in exercises if x["images"]["status"] != "legacy" and x["images"]["frames"]}
+    ready = ("proposed", "approved")
+    shown = {x["key"]: x for x in exercises if x["images"]["status"] in ready and x["images"]["frames"]}
     for x in shown.values():
         for field in ("name", "description", "important", "details"):
-            if x[field]["status"] == "legacy":
-                sys.exit("legacy content: %s %s" % (x["key"], field))
+            if x[field]["status"] not in ready:
+                sys.exit("not ready: %s %s" % (name(x), field))
     file = json.load(open(os.path.join(CONTENT, "workouts.json"), encoding="utf-8"))
     workouts = {w["key"]: w for w in file["workouts"] if w["structure"].get("proposed") and w["structure"]["proposed"].get("sex") != "female"}
     plans = [p for p in file["plans"] if p["details"]["proposed"]["sex"] != "female" and all(k in workouts for k in p["workouts"]["keys"])]
     return shown, workouts, plans
 
 
-SHOWN, WORKOUTS, PLANS = load()
-BY_NAME = {x["name"]["proposed"]: x for x in SHOWN.values()}
-
-
 def name(x): return x["name"]["proposed"]
+
+
+SHOWN, WORKOUTS, PLANS = load()
+BY_NAME = {name(x): x for x in SHOWN.values()}
 
 
 def slug_of(x): return TEXTS[name(x)]["slug"] if name(x) in TEXTS else ""
 
 
+def web_key(x):
+    """An exercise on the site, in file names and in the pages' data: "barbell-bench-press". The app's keys stay in the app."""
+    return "-".join(re.findall(r"[a-z0-9]+", name(x).lower()))
+
+
+def picture(x, file):
+    """The name of a photo on the site, after the exercise's name: "barbell-bench-press-1". The app's file: PICTURES."""
+    result = "%s-%d" % (web_key(x), x["images"]["frames"].index(file) + 1)
+    if PICTURES.setdefault(result, file) != file:
+        sys.exit("two photos with one name: " + result)
+    return result
+
+
+PICTURES = {}
+
+
 def preview(x):
-    return (x["images"].get("preview") or x["images"]["frames"][0])[:-4]
+    return picture(x, x["images"].get("preview") or x["images"]["frames"][0])
 
 
 def thumb(x):
@@ -224,7 +241,7 @@ def exercise_page(x, t):
     for field in ("name", "description", "important", "details", "images"):
         if x[field]["status"] != "approved":
             sys.exit("%s: %s isn't approved" % (n, field))
-    frames = [f[:-4] for f in x["images"]["frames"]]
+    frames = [picture(x, f) for f in x["images"]["frames"]]
     used_images.update((f, "l") for f in frames)
     sentences = re.split(r"(?<=[.!?]) (?=[A-Z])", x["description"]["proposed"])
     bottle = [s for s in sentences if "water bottles" in s]
@@ -517,7 +534,8 @@ def tool_page(slug, title, description, h1, lead, body, scripts):
 
 def finder(plans):
     ids = sorted({i[0] for p in plans for w in p["week1"] for i in w["items"]})
-    data = {"plans": plans, "exercises": {k: [name(SHOWN[k]), slug_of(SHOWN[k]), preview(SHOWN[k])] for k in ids}}
+    data = {"plans": [{**plan, "week1": [{**w, "items": [[web_key(SHOWN[i[0]]), *i[1:]] for i in w["items"]]} for w in plan["week1"]]} for plan in plans],
+            "exercises": {web_key(SHOWN[k]): [name(SHOWN[k]), slug_of(SHOWN[k]), preview(SHOWN[k])] for k in ids}}
     place = {"program": "Gym", "fatBurning": "Gym", "hiit": "Gym", "home": "Home"}
     rows = "".join("<tr><td><b>%s</b></td><td>%s</td><td>%d</td><td>%d</td><td>%s</td></tr>" % (p["name"], p["level"].title(), p["days"], p["weeks"], place[p["kind"]]) for p in plans)
     body = f"""<form class="tool" id="tool">
@@ -681,7 +699,7 @@ def assets(plans):
     jobs, wanted = [], set()
     for image, size in used_images:
         target = "ex/%s%s.webp" % (image, "-s" if size == "s" else "")
-        jobs.append((os.path.join(CONTENT, "Images", image + ".jpg"), target, "720" if size == "l" else "160", "720" if size == "l" else "160", "78"))
+        jobs.append((os.path.join(CONTENT, "Images", PICTURES[image]), target, "720" if size == "l" else "160", "720" if size == "l" else "160", "78"))
     for plan in plans:
         cover = next(p for p in PLANS if p["key"] == plan["id"] + "-male")["cover"]["file"]
         jobs.append((os.path.join(CONTENT, "WorkoutCovers", cover), "plans/%s.webp" % plan["id"], "960", "0", "74"))
