@@ -25,9 +25,9 @@ dict(
     run=[
         "The treadmill at the start is your warm-up. Before the bench press and the squat, add one or two light sets of the same exercise.",
         "Where the reps go down (12, 10, 10, 8), the weight can go up a little each set. Pick a first weight you could lift about 15 times and stop at 12. If the last set of 8 still feels easy, start heavier next time.",
-        "Wide-grip pull-ups are the hardest thing here. If you can't do 12, use the lat pulldown until you can do a few clean pull-ups.",
+        "Want to do a pull-up one day? While you are fresh, hang from the bar and lower yourself slowly two or three times. Then do the lat pulldown as written.",
     ],
-    sets="The big muscles land between 7 and 10 sets, a solid amount for a first year. The weak spots are the hamstrings with {Hamstrings} sets, because squats barely train them, and the calves ({Calves} sets). If you have ten more minutes, add 3 sets of leg curls or Romanian deadlifts and 3 sets of calf raises to the second day.",
+    sets="The big muscles land between 6 and 10 sets, a solid amount for a first year. The weak spots are the hamstrings with {Hamstrings} sets, because squats barely train them, and the calves ({Calves} sets). If you have ten more minutes, add 3 sets of leg curls or Romanian deadlifts and 3 sets of calf raises to the second day.",
     example=dict(
         title="Only dumbbells? Use this version",
         intro="For home or a small gym you need dumbbells and a bench that tilts. The reps are a guide: on the first four exercises anything from 8 to 12 is fine. Stop with one or two reps left.",

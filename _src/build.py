@@ -338,6 +338,8 @@ def week_one(plan):
             if any(i["superset"] for i in s["items"]):
                 how += " Same letter: a superset, so take turns with no rest in between."
             how += " Rest %s between sets and %s between exercises." % (pause(rest["set"]), pause(rest["exercise"])) if rest.get("set") else " Rest 1 to 3 minutes between sets."
+            if rest.get("superset"):
+                how += " Rest %s after each round of a superset." % pause(rest["superset"])
         items, position = [], collections.Counter()
         for i in s["items"]:
             label = ""
