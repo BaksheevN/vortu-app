@@ -4,7 +4,7 @@
     python3 -I _src/build.py
 
 Reads (never writes) ../Workouts/Workouts/Content. Doesn't touch privacy.html, support.html and style.css: App Store
-Connect and the app link to them. Only week 1 of a plan is published: the later weeks are Vortu Pro.
+Connect and the app link to them. terms.html is the text the app shows (../Workouts/Workouts/Terms.txt). Only week 1 of a plan is published: the later weeks are Vortu Pro.
 """
 
 import collections
@@ -197,7 +197,7 @@ def page(path, title, description, body, section="", crumbs=(), scripts=(), sche
 <main>
 {body.replace("{up}", up)}
 </main>
-<footer><div class="wrap"><nav aria-label="Footer"><a href="{up or './'}">Vortu</a><a href="{up}tools/">Tools</a><a href="{up}exercises/">Exercises</a><a href="{up}splits/">Splits</a><a href="{up}support.html">Support</a><a href="{up}privacy.html">Privacy Policy</a></nav>
+<footer><div class="wrap"><nav aria-label="Footer"><a href="{up or './'}">Vortu</a><a href="{up}tools/">Tools</a><a href="{up}exercises/">Exercises</a><a href="{up}splits/">Splits</a><a href="{up}support.html">Support</a><a href="{up}privacy.html">Privacy Policy</a><a href="{up}terms.html">Terms of Use</a></nav>
 <p>The people in our pictures are AI-generated, not real athletes. This site has no analytics and sets no cookies. The advice here is general and doesn't replace a doctor; stop if something hurts.</p></div></footer>
 {"".join('<script src="' + up + 'assets/' + s + '" defer></script>' for s in scripts)}
 </body>
@@ -210,6 +210,46 @@ def page(path, title, description, body, section="", crumbs=(), scripts=(), sche
         f.write(text)
     if index:
         pages.append(path)
+
+
+def build_terms():
+    """terms.html, in the plain style of the Privacy Policy: the same text word for word that users agree to in the app."""
+    text = open(os.path.join(APP, "Terms.txt"), encoding="utf-8").read()
+    if re.search(r"\[[A-Z][A-Z ,]+\]", text):
+        sys.exit("Terms.txt still has a gap to fill in")
+
+    def inline(s):
+        s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", e(s, quote=False))
+        s = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r'<a href="\2">\1</a>', s)
+        s = re.sub(r"\b[\w.]+@[\w.]+\w", r'<a href="mailto:\g<0>">\g<0></a>', s)
+        return s.replace("vortuapp.com/privacy.html", '<a href="privacy.html">vortuapp.com/privacy.html</a>')
+
+    body, in_list = "", False
+    for line in filter(None, map(str.strip, text.split("\n"))):
+        if line.startswith("- ") != in_list:
+            in_list = not in_list
+            body += "<ul>\n" if in_list else "</ul>\n"
+        if line.startswith("- "):
+            body += f"<li>{inline(line[2:])}</li>\n"
+        elif line.startswith("## "):
+            body += f"\n<h2>{inline(line[3:])}</h2>\n"
+        elif line.startswith("# "):
+            body += "<h1>Terms of Use</h1>\n"
+        elif line.startswith("Last updated"):
+            body += f'<p class="muted">{inline(line)}</p>\n'
+        else:
+            body += f"<p>{inline(line)}</p>\n"
+    body += "</ul>\n" if in_list else ""
+    with open(os.path.join(ROOT, "terms.html"), "w", encoding="utf-8") as f:
+        f.write(f"""<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Terms of Use · Vortu Workouts</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<p class="brand">VORTU<small>WORKOUTS</small></p>
+{body}<nav><a href="index.html">Vortu</a><a href="support.html">Support</a><a href="privacy.html">Privacy Policy</a></nav>
+</main></body>
+</html>
+""")
 
 
 def exercise_card(x, why=""):
@@ -776,6 +816,7 @@ def main():
     landing(plans)
     assets(plans)
     extras()
+    build_terms()
     check()
     print("%d pages, %d exercises shown in the app, %d pictures" % (len(pages), len(SHOWN), len(used_images)))
 
