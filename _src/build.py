@@ -4,10 +4,12 @@
     python3 -I _src/build.py
 
 Reads (never writes) ../Workouts/Workouts/Content. Doesn't touch privacy.html, support.html and style.css: App Store
-Connect and the app link to them. terms.html is the text the app shows (../Workouts/Workouts/Terms.txt). Only week 1 of a plan is published: the later weeks are Vortu Pro.
+Connect and the app link to them. terms.html is made from terms.txt; the app opens that page. Only week 1 of a plan is published: the later weeks are Vortu Pro.
 """
 
 import collections
+import datetime
+import hashlib
 import html
 import json
 import os
@@ -213,10 +215,18 @@ def page(path, title, description, body, section="", crumbs=(), scripts=(), sche
 
 
 def build_terms():
-    """terms.html, in the plain style of the Privacy Policy: the same text word for word that users agree to in the app."""
-    text = open(os.path.join(APP, "Terms.txt"), encoding="utf-8").read()
+    """terms.html, in the plain style of the Privacy Policy: the text users agree to; the app opens this page."""
+    text = open(os.path.join(SRC, "terms.txt"), encoding="utf-8").read()
+    if hashlib.sha256(text.encode("utf-8")).hexdigest() != CONFIG["TERMS_FINGERPRINT"]:
+        sys.exit("terms.txt changed: small or important? See TERMS_VERSION in config.py")
+    date = datetime.date.fromisoformat(CONFIG["TERMS_VERSION"])
+    if f"Last updated: {date:%B} {date.day}, {date.year}" not in text:
+        sys.exit("The date in terms.txt isn't TERMS_VERSION")
+    app = re.search(r'static let version = "([\d-]+)"', open(os.path.join(APP, "App", "TermsOfUse.swift"), encoding="utf-8").read())
+    if not app or app.group(1) != CONFIG["TERMS_VERSION"]:
+        sys.exit("TermsOfUse.version in the app isn't TERMS_VERSION: nobody would be asked to agree again")
     if re.search(r"\[[A-Z][A-Z ,]+\]", text):
-        sys.exit("Terms.txt still has a gap to fill in")
+        sys.exit("terms.txt still has a gap to fill in")
 
     def inline(s):
         s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", e(s, quote=False))
