@@ -7,6 +7,22 @@ var Vortu = (function () {
   function weightFor(max, reps) { return reps <= 1 ? max : max / (1 + reps / 30); }
   function roundTo(value, step) { return Math.round(value / step + 1e-9) * step; }
 
+  // What stops the working sets: the weight lifted is less than the bar alone ("entered"), or the bar is heavier than the
+  // weight the sets need ("bar"). The exact weight is compared, before any rounding, and never raised to the bar's.
+  function barProblem(lifted, max, reps, spare, bar) {
+    if (!(bar > 0)) return "";
+    if (lifted < bar - 1e-9) return "entered";
+    return weightFor(max, reps + spare) < bar - 1e-9 ? "bar" : "";
+  }
+
+  // The weight for sets of `reps` with `spare` more in the tank, as it can be loaded. Rounding up must not take away the
+  // reps asked for; then it goes down. A light weight without a bar never becomes 0.
+  function workingWeight(max, reps, spare, step) {
+    var goal = weightFor(max, reps + spare), weight = roundTo(goal, step);
+    if (weight > weightFor(max, reps) + 1e-9) weight = Math.floor(goal / step + 1e-9) * step;
+    return weight > 0 ? weight : Math.round(goal * 100) / 100;
+  }
+
   // Plates for one side of the bar, heaviest first; null when they can't make this weight.
   function plates(total, bar, sizes) {
     var side = (total - bar) / 2, result = [];
@@ -78,5 +94,6 @@ var Vortu = (function () {
   function verdict(sets) { return sets <= 0 ? "none" : sets < 5 ? "low" : sets < 10 ? "some" : sets <= 20 ? "good" : "high"; }
 
   return { oneRepMax: oneRepMax, brzycki: brzycki, weightFor: weightFor, roundTo: roundTo, plates: plates, warmUp: warmUp,
+           barProblem: barProblem, workingWeight: workingWeight,
            recommend: recommend, weeklySets: weeklySets, verdict: verdict };
 })();

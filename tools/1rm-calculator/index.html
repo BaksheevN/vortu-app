@@ -29,16 +29,19 @@
 <label class="field"><span>Reps (1 to 12)</span><input id="reps" type="number" inputmode="numeric" min="1" max="12" value="6"></label>
 <label class="field"><span>Bar</span><select id="bar"></select></label>
 </div>
-<div id="out" aria-live="polite"><p class="soft" style="margin:0">Your estimated one-rep max</p><p class="big" id="max"></p><p class="soft small" id="range"></p>
-<h2>Your weights for this exercise</h2>
+<p class="note alert" id="entered" role="status" hidden></p>
+<div id="out"><div aria-live="polite"><p class="soft" style="margin:0">Your estimated one-rep max</p><p class="big" id="max"></p><p class="soft small" id="range"></p></div>
+<div id="weights"><h2>Your weights for this exercise</h2>
 <div class="fields">
 <label class="field"><span>Sets</span><select id="sets"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label>
 <label class="field"><span>Reps per set</span><select id="target"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="8" selected>8</option><option value="10">10</option><option value="12">12</option><option value="15">15</option></select></label>
 <label class="field"><span>Reps left in the tank</span><select id="spare"><option value="0">0, all out</option><option value="1">1</option><option value="2" selected>2, a good default</option><option value="3">3, easier</option></select></label>
 </div>
-<div class="scroll"><table><thead><tr><th>Set</th><th>Reps</th><th>Weight</th><th>Plates on each side</th></tr></thead><tbody id="plan"></tbody></table></div>
-<h2>Most weight for each number of reps</h2>
-<div class="scroll"><table><thead><tr><th>Reps</th><th>Weight</th><th>Of your max</th></tr></thead><tbody id="table"></tbody></table></div></div>
+<p class="note alert" id="heavy" role="status" hidden></p>
+<div id="sets-table"><p class="small">These weights are estimates. The calculator can’t assess your technique, fatigue or health. If you’re unsure, start lighter.</p>
+<div class="scroll"><table><thead><tr><th>Set</th><th>Reps</th><th>Weight</th><th>Plates on each side</th></tr></thead><tbody id="plan"></tbody></table></div></div></div>
+<div id="most"><h2>Most weight for each number of reps</h2>
+<div class="scroll"><table><thead><tr><th>Reps</th><th>About</th><th>Of your max</th></tr></thead><tbody id="table"></tbody></table></div></div></div>
 </form>
 <div class="text">
 <h2>How to use it</h2>

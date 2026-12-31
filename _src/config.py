@@ -17,6 +17,6 @@ CAMPAIGN_PROVIDER = ""
 # same date here and in TermsOfUse.version in the app, and the page goes out together with that app version, which asks
 # everybody to agree again. Fingerprint: shasum -a 256 _src/terms.txt
 TERMS_VERSION = "2026-12-29"
-TERMS_FINGERPRINT = "5940eb13e6f2accb1fe36a63a69b98e089f1296a44091d14b2311de5258a18db"
+TERMS_FINGERPRINT = "44d0369c8f150d9e712a4d66c5d67ed2bed6848e5c4904fe0ff1fb757783b8bf"
 
 LAST_UPDATED = "2026-12-30"

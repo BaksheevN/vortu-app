@@ -20,7 +20,7 @@ EXERCISES = {
         ("How wide should I grip the bar?", "Slightly wider than your shoulders. A quick check: at the bottom, your forearms should be vertical when someone looks at you from your feet. If they lean in, go wider; if they lean out, go narrower."),
         ("Can I bench press without a spotter?", "Yes, inside a rack with the safety arms set just below chest height. Without safety arms or a spotter, stop two reps before you think you would fail, or use dumbbells."),
     ],
-    swaps=[("Dumbbell Bench Press", "Each arm works on its own, and you can drop the weights safely"), ("Incline Barbell Bench Press", "Moves more of the work to the upper chest"), ("Push-Up", "The same pushing pattern with no equipment")]),
+    swaps=[("Dumbbell Bench Press", "Each arm works on its own, so you have more freedom to adjust the movement"), ("Incline Barbell Bench Press", "Moves more of the work to the upper chest"), ("Push-Up", "The same pushing pattern with no equipment")]),
 "Dumbbell Bench Press": dict(
     slug="dumbbell-bench-press", aka="flat dumbbell press",
     lead="The dumbbell bench press works the chest like the barbell version, but each arm has to do its own share. It needs no rack and no spotter, which makes it a good main chest exercise for training alone.",

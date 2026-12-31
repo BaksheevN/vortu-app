@@ -644,16 +644,19 @@ def orm():
 <label class="field"><span>Reps (1 to 12)</span><input id="reps" type="number" inputmode="numeric" min="1" max="12" value="6"></label>
 <label class="field"><span>Bar</span><select id="bar"></select></label>
 </div>
-<div id="out" aria-live="polite"><p class="soft" style="margin:0">Your estimated one-rep max</p><p class="big" id="max"></p><p class="soft small" id="range"></p>
-<h2>Your weights for this exercise</h2>
+<p class="note alert" id="entered" role="status" hidden></p>
+<div id="out"><div aria-live="polite"><p class="soft" style="margin:0">Your estimated one-rep max</p><p class="big" id="max"></p><p class="soft small" id="range"></p></div>
+<div id="weights"><h2>Your weights for this exercise</h2>
 <div class="fields">
 <label class="field"><span>Sets</span>{select("sets", [(str(n), str(n)) for n in range(1, 7)], "3")}</label>
 <label class="field"><span>Reps per set</span>{select("target", [(str(n), str(n)) for n in (3, 4, 5, 6, 8, 10, 12, 15)], "8")}</label>
 <label class="field"><span>Reps left in the tank</span>{select("spare", [("0", "0, all out"), ("1", "1"), ("2", "2, a good default"), ("3", "3, easier")], "2")}</label>
 </div>
-<div class="scroll"><table><thead><tr><th>Set</th><th>Reps</th><th>Weight</th><th>Plates on each side</th></tr></thead><tbody id="plan"></tbody></table></div>
-<h2>Most weight for each number of reps</h2>
-<div class="scroll"><table><thead><tr><th>Reps</th><th>Weight</th><th>Of your max</th></tr></thead><tbody id="table"></tbody></table></div></div>
+<p class="note alert" id="heavy" role="status" hidden></p>
+<div id="sets-table"><p class="small">These weights are estimates. The calculator can’t assess your technique, fatigue or health. If you’re unsure, start lighter.</p>
+<div class="scroll"><table><thead><tr><th>Set</th><th>Reps</th><th>Weight</th><th>Plates on each side</th></tr></thead><tbody id="plan"></tbody></table></div></div></div>
+<div id="most"><h2>Most weight for each number of reps</h2>
+<div class="scroll"><table><thead><tr><th>Reps</th><th>About</th><th>Of your max</th></tr></thead><tbody id="table"></tbody></table></div></div></div>
 </form>
 <div class="text">
 <h2>How to use it</h2>
@@ -740,7 +743,7 @@ def landing(plans):
 <p><a href="{{up}}exercises/">All {len(TEXTS)} exercises</a></p>
 <div class="text">
 <h2>What is free?</h2>
-<p>Week 1 of every plan, logging your workouts, the exercise library, your history and reminders. Vortu Pro opens every week of every plan, single workouts, progress charts and records, and your own plans. You can try it free for 7 days with the yearly subscription.</p>
+<p>Week 1 of every plan, logging your workouts, the exercise library, your history and reminders. Vortu Pro opens every week of every plan, single workouts, progress charts and records, and your own plans. If you haven't had a free trial before, the yearly subscription starts with 7 days free.</p>
 <h2>Your data stays on your iPhone</h2>
 <p>There is no account, no ads and no tracking. The app works offline. It speaks English, German, Spanish, French, Italian, Norwegian, Portuguese and Russian.</p>
 </div>
