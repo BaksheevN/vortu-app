@@ -25,14 +25,19 @@ ROOT = os.path.dirname(SRC)
 APP = os.path.join(os.path.dirname(ROOT), "Workouts", "Workouts")
 CONTENT = os.path.join(APP, "Content")
 CONFIG = runpy.run_path(os.path.join(SRC, "config.py"))
-TEXTS = runpy.run_path(os.path.join(SRC, "content_en.py"))["EXERCISES"]
+TEXTS = {n: t for f in ("content_en.py", "content_en_2.py") for n, t in runpy.run_path(os.path.join(SRC, f))["EXERCISES"].items()}
+MORE = runpy.run_path(os.path.join(SRC, "content_more.py"))
+for n, text in MORE["WORKED"].items():
+    TEXTS[n]["worked"] = text
+for n, questions in MORE["QA"].items():
+    TEXTS[n]["qa"] = questions + TEXTS[n]["qa"]
 SPLIT_TEXTS = runpy.run_path(os.path.join(SRC, "content_splits.py"))
 SPLITS = SPLIT_TEXTS["SPLITS"]
 SITE = CONFIG["SITE"]
 KEEP = {"privacy.html", "support.html", "style.css"}
 
-GROUPS = [("chest", "Chest"), ("back", "Back"), ("legs", "Legs"), ("shoulders", "Shoulders"), ("biceps", "Biceps"), ("triceps", "Triceps")]
-GROUP_NAME = dict(GROUPS, abs="Abs", glutes="Glutes", cardio="Cardio", fullBody="Full body")
+GROUPS = [("chest", "Chest"), ("back", "Back"), ("legs", "Legs"), ("shoulders", "Shoulders"), ("biceps", "Biceps"), ("triceps", "Triceps"), ("abs", "Abs")]
+GROUP_NAME = dict(GROUPS, glutes="Glutes", cardio="Cardio", fullBody="Full body")
 EQUIPMENT = {"bodyweight": "Your own weight", "dumbbells": "Dumbbells", "barbell": "Barbell", "bench": "Bench", "machine": "Machine",
              "cable": "Cable machine", "kettlebell": "Kettlebell", "pullUpBar": "Pull-up bar", "dipBars": "Dip bars", "other": "Other"}
 MUSCLES = ["Chest", "Back", "Shoulders", "Biceps", "Triceps", "Front thighs", "Hamstrings", "Glutes", "Calves", "Abs"]
@@ -286,6 +291,11 @@ def usage(x):
     return count, forms.most_common(1)[0][0] if forms else ""
 
 
+def titled(s):
+    """Title case that leaves RDL, EZ and V-bar alone."""
+    return " ".join(w if w.isupper() else "-".join(p[:1].upper() + p[1:] for p in w.split("-")) for w in s.split())
+
+
 def exercise_page(x, t):
     n, d = name(x), x["details"]["proposed"]
     for field in ("name", "description", "important", "details", "images"):
@@ -300,20 +310,23 @@ def exercise_page(x, t):
     aka = t["aka"]
     where = "Gym or home" if "home" in d["places"] else "Gym"
     group = next(m for m, part in muscles(x).items() if part == 1)
+    main = t.get("main", group.lower() if group != "Front thighs" else "front of the thighs")
     weighted = "bodyweight" not in d["equipment"]
     in_app = "The app's workouts use it %d times, most often for %s." % (count, form) if count >= 3 and form else ""
     aka_text = "Also called: %s" % aka if aka else ""
     body = f"""<article class="wrap">
 <h1>{e(n)}</h1>
 <p class="lead text">{e(t["lead"])}</p>
-<ol class="frames">{"".join('<li><img src="{up}assets/ex/%s.webp" alt="%s, position %d of %d" width="720" height="720"%s><i>%d</i></li>' % (f, e(n), i + 1, len(frames), "" if i else ' fetchpriority="high"', i + 1) for i, f in enumerate(frames))}</ol>
-<dl class="facts"><div><dt>Main muscle</dt><dd>{group}</dd></div>{"<div><dt>Also works</dt><dd>" + e(", ".join(t["helpers"])) + "</dd></div>" if t["helpers"] else ""}<div><dt>Equipment</dt><dd>{e(", ".join(EQUIPMENT[q] for q in d["equipment"]))}</dd></div><div><dt>Where</dt><dd>{where}</dd></div></dl>
+<ol class="frames">{"".join('<li><img src="{up}assets/ex/%s.webp" alt="%s, position %d of %d" width="720" height="720"%s>%s</li>' % (f, e(n), i + 1, len(frames), "" if i else ' fetchpriority="high"', "<i>%d</i>" % (i + 1) if len(frames) > 1 else "") for i, f in enumerate(frames))}</ol>
+<dl class="facts"><div><dt>Main muscle</dt><dd>{e(t["main"].capitalize() if "main" in t else group)}</dd></div>{"<div><dt>Also works</dt><dd>" + e(", ".join(t["helpers"])) + "</dd></div>" if t["helpers"] else ""}<div><dt>Equipment</dt><dd>{e(", ".join(EQUIPMENT[q] for q in d["equipment"]))}</dd></div><div><dt>Where</dt><dd>{where}</dd></div></dl>
 {'<p class="soft small">' + e(aka_text) + "</p>" if aka_text else ""}
 <div class="text">
 <h2>How to do it</h2>
 <ol class="steps">{"".join("<li>" + e(s) + "</li>" for s in steps)}</ol>
 <div class="note"><p><b>Most important:</b> {e(x["important"]["proposed"])}</p></div>
 {"<p>" + e(" ".join(bottle)) + "</p>" if bottle else ""}
+<h2>Muscles worked</h2>
+<p>{e("It mainly works the %s. %s" % (main, t["worked"]))}</p>
 <h2>Common mistakes</h2>
 <ul class="mist">{"".join("<li><b>%s</b>%s</li>" % (e(a), e(b)) for a, b in t["mistakes"])}</ul>
 <h2>{"How much weight" if weighted else "How to make it easier or harder"}</h2>
@@ -329,11 +342,18 @@ def exercise_page(x, t):
 </article>"""
     title = "%s: How To, Mistakes, Weight | Vortu" % n
     if aka and aka.lower() not in n.lower() and n.lower() not in aka.lower():
-        longer = "%s (%s): Form and Mistakes" % (n, aka if aka.isupper() else aka.title())
+        longer = "%s (%s): Form and Mistakes" % (n, titled(aka))
         title = longer if len(longer) <= 65 else title
-    description = "How to do the %s with step-by-step photos: form, three common mistakes and their fixes, how much weight to use, and what to do instead." % n.lower()
+    if not weighted and title.endswith("Weight | Vortu"):
+        title = "%s: How To, Muscles, Mistakes | Vortu" % n
+    if len(title) > 65:
+        title = "%s: Form and Mistakes | Vortu" % n
+    photos = "step-by-step photos" if len(frames) > 1 else "a photo"
+    amount_text = "how much weight to use" if weighted else "how to make it easier or harder"
+    plain = n.lower().replace("ez-bar", "EZ-bar").replace("smith", "Smith").replace("romanian", "Romanian")
+    description = "How to do the %s with %s: form, muscles worked, three common mistakes and their fixes, %s." % (plain, photos, amount_text)
     if len(description) > 165:
-        description = "%s with step-by-step photos: form, three common mistakes, how much weight to use, and what to do instead." % n
+        description = "%s with %s: form, muscles worked, three common mistakes, %s." % (n, photos, amount_text)
     page("exercises/%s/" % t["slug"], title, description, body, "exercises/", [("Exercises", "exercises/"), (n, "exercises/%s/" % t["slug"])])
 
 
@@ -344,12 +364,12 @@ def exercises_index():
         parts.append('<h2 id="%s">%s</h2><div class="grid">%s</div>' % (key, title, "".join(exercise_card(x) for x in items)))
     body = f"""<div class="wrap">
 <h1>Exercises</h1>
-<p class="lead text">{len(TEXTS)} gym exercises in photos: how to do them, what usually goes wrong, how much weight to start with and what to do when the machine is taken.</p>
+<p class="lead text">{len(TEXTS)} gym and home exercises in photos: how to do them, which muscles work, what usually goes wrong, how much weight to start with and what to do instead.</p>
 {"".join(parts)}
 {app_box("exercises", "%d exercises in your pocket" % len(SHOWN), "The Vortu app has them all, sorted by muscle and equipment, with your weights and records next to each one.")}
 </div>"""
     page("exercises/", "Gym Exercises in Photos: Form, Mistakes, Weights | Vortu",
-         "%d gym exercises for chest, back, legs, shoulders and arms in step-by-step photos, with common mistakes, starting weights and alternatives." % len(TEXTS),
+         "%d exercises for chest, back, legs, shoulders, arms and abs in step-by-step photos, with common mistakes, starting weights and alternatives." % len(TEXTS),
          body, "exercises/", [("Exercises", "exercises/")])
 
 
